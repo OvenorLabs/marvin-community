@@ -152,7 +152,7 @@ const okReal = ok, infoReal = info, warnReal = warn;
 // creates a link in the user's profile cannot scaffold the project when someone types
 // the flag everyone uses to "see what this does".
 if (hasFlag('--help', '-h')) {
-  log(`
+  const help = `
 marvin — scaffolds a project's knowledge base for working with AI agents.
 
 Run it FROM the project root:
@@ -275,7 +275,11 @@ What it touches OUTSIDE the project:
 Use --dry-run first if you want to see all of that before it happens.
 
 Docs: README.md (English) · README.pt-BR.md (Português)
-`);
+`;
+  // On macOS a pipe takes writes above ~8 KB asynchronously and process.exit() drops the rest, so
+  // wait for the write callback. The listener keeps a reader that quits early (`| head`) from throwing.
+  process.stdout.on('error', () => {});
+  await new Promise((done) => process.stdout.write(help + '\n', done));
   process.exit(0);
 }
 
@@ -1533,7 +1537,7 @@ const writeStatusHtml = (st, quiet = false) => {
     const gitOut = (cwd, args) => { try { return execSync('git ' + args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return ''; } };
     const repos = repoDirs().filter(r => { try { return fs.statSync(path.join(ROOT, r, '.git')).isDirectory(); } catch { return false; } }).map(r => {
       const cwd = path.join(ROOT, r), cur = gitOut(cwd, 'branch --show-current');
-      const names = gitOut(cwd, 'branch --format=%(refname:short)').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      const names = gitOut(cwd, 'branch "--format=%(refname:short)"').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
       const base = ['main', 'master'].find(b => names.includes(b)) || cur || names[0] || '';
       return { nome: r, base, atual: cur, outras: names.filter(b => b !== base) };
     });
