@@ -1,0 +1,44 @@
+{
+  "name": "marvin-kb",
+  "version": "3.6.0",
+  "description": "Your LLM's exoskeleton: a cheap dev team — memory, roles, rituals and cost routing around the model. Same result, fewest tokens. Zero dependencies.",
+  "type": "module",
+  "bin": {
+    "marvin": "marvin.mjs"
+  },
+  "files": [
+    "marvin.mjs",
+    "PROMPT.md",
+    "README.md",
+    "README.pt-BR.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node teste.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "agents",
+    "agents-md",
+    "claude-code",
+    "codex",
+    "copilot",
+    "cursor",
+    "knowledge-base",
+    "model-routing",
+    "subagents",
+    "token-cost",
+    "scaffold"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OvenorLabs/marvin-community.git"
+  },
+  "bugs": {
+    "url": "https://github.com/OvenorLabs/marvin-community/issues"
+  },
+  "homepage": "https://github.com/OvenorLabs/marvin-community#readme"
+}
