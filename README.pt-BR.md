@@ -9,8 +9,16 @@
 É um script que monta, dentro do seu projeto, as notas, a memória e os comandos para o assistente
 de programação com IA trabalhar por tarefas, com o modelo mais barato que dá conta de cada etapa.
 
-Feito para o Claude Code. Em Codex, Cursor, Copilot e outros você leva o `AGENTS.md` e a base de
-notas, sem comandos nem memória automática.
+Feito para o Claude Code, e funciona com Codex e Agy. Em Codex, Agy, Cursor, Copilot e outros você
+leva o `AGENTS.md` e a base de notas, sem comandos nem memória automática.
+
+<p>
+<img src="https://github.com/claude.png?size=96" width="44" alt="Claude">&nbsp;&nbsp;&nbsp;
+<img src="https://github.com/openai.png?size=96" width="44" alt="OpenAI">&nbsp;&nbsp;&nbsp;
+<img src="https://github.com/google-antigravity.png?size=96" width="44" alt="Antigravity">
+<br>
+<sub><b>Claude Code</b> · <b>Codex</b> · <b>Agy</b> (Antigravity CLI)</sub>
+</p>
 
 [![tests](https://github.com/OvenorLabs/marvin-community/actions/workflows/teste.yml/badge.svg)](https://github.com/OvenorLabs/marvin-community/actions/workflows/teste.yml)
 ![node](https://img.shields.io/badge/node-%E2%89%A518-339933?logo=node.js&logoColor=white)

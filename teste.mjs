@@ -1103,7 +1103,7 @@ for (const [label, skip] of [['nota sem copiar', 'nota3.md'], ['subpasta sem .md
         !h.stdout.includes('<path>/marvin/marvin.mjs'));
   const r = run(a, '--no-git');
   check('o rodapé aponta o PROMPT.md por URL, que serve a clone e npm',
-        r.stdout.includes('github.com/Josuebmota/Marvin/blob/main/PROMPT.md'));
+        r.stdout.includes('github.com/OvenorLabs/marvin-community/blob/main/PROMPT.md'));
   cleanup(a);
 }
 // ── 9o. step 6's new branch GOES THROUGH the shim: --dry-run has to ANNOUNCE the

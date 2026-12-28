@@ -9,8 +9,16 @@
 It is a script that sets up, inside your project, the notes, the memory and the commands that let
 your AI coding assistant work task by task, using the cheapest model that can handle each step.
 
-Built for Claude Code. In Codex, Cursor, Copilot and others you get the `AGENTS.md` and the note
-base, without commands or automatic memory.
+Built for Claude Code, and it works with Codex and Agy. In Codex, Agy, Cursor, Copilot and others you
+get the `AGENTS.md` and the note base, without commands or automatic memory.
+
+<p>
+<img src="https://github.com/claude.png?size=96" width="44" alt="Claude">&nbsp;&nbsp;&nbsp;
+<img src="https://github.com/openai.png?size=96" width="44" alt="OpenAI">&nbsp;&nbsp;&nbsp;
+<img src="https://github.com/google-antigravity.png?size=96" width="44" alt="Antigravity">
+<br>
+<sub><b>Claude Code</b> · <b>Codex</b> · <b>Agy</b> (Antigravity CLI)</sub>
+</p>
 
 [![tests](https://github.com/OvenorLabs/marvin-community/actions/workflows/teste.yml/badge.svg)](https://github.com/OvenorLabs/marvin-community/actions/workflows/teste.yml)
 ![node](https://img.shields.io/badge/node-%E2%89%A518-339933?logo=node.js&logoColor=white)

@@ -56,7 +56,7 @@
  * What it does NOT do — on purpose:
  *   It does not write the agents nor the CLAUDE.md. That requires knowing the
  *   project's traps, and a generic agent is worse than no agent. Use the companion
- *   prompt: https://github.com/Josuebmota/Marvin/blob/main/PROMPT.md
+ *   prompt: https://github.com/OvenorLabs/marvin-community/blob/main/PROMPT.md
  *
  * A project that came from another tool (claude-flow/ruflo, etc.) has an extra
  * cleanup step — it only shows up if the script detects the artifacts.
@@ -3827,7 +3827,7 @@ if (OLD_LAYOUT) {
   warn('old layout: ' + path.relative(ROOT, DEST).replace(/\\/g, '/') + ' — the base is organized as a graph since 1.2 (Contexto/ · Planejamento/ · Releases/ · Memoria/)');
   info('  nothing was moved. To migrate: create Memoria/ next to 08_Memoria/, move the note,');
   info('  run marvin again (the junction is re-pointed), then place the rest by hand.');
-  info('  why, and what goes where: https://github.com/Josuebmota/Marvin/blob/main/.marvin/Contexto/Arquitetura/organizacao-por-grafo.md');
+  info('  why, and what goes where: https://github.com/OvenorLabs/marvin-community/blob/main/docs/reference.md#what-it-creates');
   for (const d of ['10_Decisoes', '99_Backup']) fsw.mkdirSync(path.join(DOCS, d), { recursive: true });
 
   // README of 10_Decisoes. The folder was born empty and without a line explaining what
@@ -6144,4 +6144,4 @@ log("  • .claude/agents/*.md — the roles, with the scars of THIS codebase");
 log("  • .claude/skills/*/SKILL.md — only procedures already run twice (see its README)");
 log(OLD_LAYOUT ? '  • ' + relMem + '/onde_paramos.md — the current state'
                   : '  • ' + relDocs + '/Contexto/Sobre.md — what the project IS; then one Sobre.md per US as work starts');
-log('  Companion prompt: https://github.com/Josuebmota/Marvin/blob/main/PROMPT.md\n');
+log('  Companion prompt: https://github.com/OvenorLabs/marvin-community/blob/main/PROMPT.md\n');
