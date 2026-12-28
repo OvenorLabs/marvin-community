@@ -39,6 +39,14 @@ To keep the `marvin` command on your PATH: `npm i -g github:OvenorLabs/marvin-co
 
 <img src="docs/demo.svg" alt="marvin running on a fresh Node project" width="820">
 
+## Before you run it
+
+It also touches things outside the files it creates (`--dry-run` shows the plan):
+
+- **Memory:** Claude Code's memory for the project moves into the repository. In a public repository, check it before committing.
+- **Model:** without a `model` set, Claude Code starts opening the project on Sonnet.
+- **Downloads:** if missing, it installs graphify, a map of the code, and adds [ECC](https://github.com/affaan-m/ECC), a catalog of third-party agents.
+
 ## What it creates
 
 ```
@@ -67,6 +75,10 @@ Every flag, the design decisions and the diagnostics are in the **[full referenc
 ## Community edition
 
 This is the free, MIT edition, frozen at 3.6.0 and receiving bug fixes. The `marvin-kb` package on npm is now only a notice, so where the script suggests `marvin-kb`, use the GitHub address above. New features are being built separately at Ovenor Labs.
+
+## Requirements
+
+Node 18 or newer and git, with no package dependencies. Works on Windows, Linux and macOS. For the code map, `uv` (Python); for the agent catalog, the `claude` command. If one of the last two is missing, it warns you and goes on.
 
 ## Tests
 
