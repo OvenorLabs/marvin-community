@@ -1,6 +1,16 @@
 <div align="center">
 
-<img src="docs/banner.pt-BR.svg" alt="Marvin" width="100%">
+<img src="docs/logo.svg" width="96" alt="Marvin">
+
+# Marvin
+
+**A carapaça da sua LLM.**
+
+É um script que monta, dentro do seu projeto, as notas, a memória e os comandos para o assistente
+de programação com IA trabalhar por tarefas, com o modelo mais barato que dá conta de cada etapa.
+
+Feito para o Claude Code. Em Codex, Cursor, Copilot e outros você leva o `AGENTS.md` e a base de
+notas, sem comandos nem memória automática.
 
 [![tests](https://github.com/OvenorLabs/marvin-community/actions/workflows/teste.yml/badge.svg)](https://github.com/OvenorLabs/marvin-community/actions/workflows/teste.yml)
 ![node](https://img.shields.io/badge/node-%E2%89%A518-339933?logo=node.js&logoColor=white)
@@ -10,8 +20,6 @@
 **Português** · [English](README.md)
 
 </div>
-
-Não é um framework. Nada roda em segundo plano. Um único script Node escreve a estrutura; os agentes e comandos que ele monta tocam a equipe em cima dela.
 
 - **Uma fonte só.** Tudo que dura mora no `AGENTS.md`; cada ferramenta ganha um ponteiro curto, então as cópias não divergem.
 - **Memória no git.** O que o agente lembra nasce dentro do repositório, em markdown, e fica quando você troca de ferramenta.
