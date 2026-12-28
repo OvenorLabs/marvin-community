@@ -2,7 +2,7 @@
 <rect width="820" height="714" rx="10" fill="#0d1117" stroke="#30363d"/>
 <circle cx="22" cy="20" r="6" fill="#ff5f56"/><circle cx="42" cy="20" r="6" fill="#ffbd2e"/><circle cx="62" cy="20" r="6" fill="#27c93f"/>
 <text x="410" y="25" text-anchor="middle" fill="#8b949e" font-size="12">marvin — dry run</text>
-<text x="18" y="70" xml:space="preserve"><tspan fill="#c9d1d9" font-weight="normal" opacity=".55" xml:space="preserve">$ npx marvin-kb --tools=claude,codex</tspan></text>
+<text x="18" y="70" xml:space="preserve"><tspan fill="#c9d1d9" font-weight="normal" opacity=".55" xml:space="preserve">$ npx github:OvenorLabs/marvin-community --tools=claude,codex</tspan></text>
 <text x="18" y="90" xml:space="preserve"></text>
 <text x="18" y="110" xml:space="preserve"><tspan fill="#c9d1d9" font-weight="bold" opacity="1" xml:space="preserve">marvin</tspan><tspan fill="#c9d1d9" font-weight="normal" opacity="1" xml:space="preserve"> — ~/dev/acme</tspan></text>
 <text x="18" y="130" xml:space="preserve"><tspan fill="#c9d1d9" font-weight="normal" opacity="1" xml:space="preserve">agent memory: ~/.claude/projects/-dev-acme/memory</tspan></text>
