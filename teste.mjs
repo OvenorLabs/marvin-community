@@ -3739,6 +3739,54 @@ for (const [label, skip] of [['nota sem copiar', 'nota3.md'], ['subpasta sem .md
   }
 }
 
+// ── The age of a Rumo entry is its date, not its position: a base may write the newest at the bottom or on top.
+{
+  const a = arena('rumo-ordem');
+  run(a, '--no-git');
+  const m = path.join(a.proj, '.marvin');
+  const fmt = (d) => String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
+  const hoje = fmt(new Date());
+  const age = Math.floor((Date.now() - new Date(2020, 0, 1).getTime()) / 86400000);
+  const sobre = (nome) => path.join(m, 'Planejamento', 'Novos', 'E', 'F', nome, 'Sobre.md');
+  const mk = (nome, ...entries) => {
+    fs.mkdirSync(path.dirname(sobre(nome)), { recursive: true });
+    fs.writeFileSync(sobre(nome), '---\ntipo: us\nestado: ativa\npai: ../Sobre.md\n---\n# ' + nome + ' — x\n\n## Rumo\n\n'
+      + entries.map(([data, texto]) => '- **' + data + '** — ' + texto + '\n').join('') + '\n## Evidência\n\n');
+  };
+  const asc = [['01/01/2019', 'mais velha'], ['01/01/2020', 'do meio'], [hoje, 'a de hoje']];
+  const desc = [...asc].reverse();
+  mk('US-1-embaixo', ...asc);
+  mk('US-2-em-cima', ...desc);
+  mk('US-3-velha-embaixo', ...asc.slice(0, 2));
+  mk('US-4-velha-em-cima', ...asc.slice(0, 2).reverse());
+  const status = () => run(a, '--status').stdout.replace(/\x1b\[[0-9;]*m/g, '');
+  const fora = status().split('\n').find(l => /no Rumo for more than 14 days/.test(l)) || '';
+  check('Rumo por data: com entrada de hoje a US não está parada, nas duas ordens', !/US-1|US-2/.test(fora), fora);
+  check('Rumo por data: a idade da parada é a da entrada mais nova, nas duas ordens',
+    fora.includes('US-3-velha-embaixo (' + age + 'd)') && fora.includes('US-4-velha-em-cima (' + age + 'd)'), fora);
+  for (const [nome, ordem, entries] of [['US-5-nota-embaixo', 'embaixo', asc], ['US-6-nota-em-cima', 'em cima', desc],
+    ['US-7-mesmo-dia', 'em cima, duas no mesmo dia', [[hoje, 'a de hoje'], [hoje, 'a da manhã'], ['01/01/2020', 'do meio']]]]) {
+    mk(nome, ...entries);
+    fs.appendFileSync(path.join(m, 'Memoria', 'onde_paramos.md'), '\n- [' + nome + '](../Planejamento/Novos/E/F/' + nome + '/Sobre.md) — seguir\n');
+    const shown = status().split(nome).slice(1).join('').match(/last Rumo: [^\n]*/);
+    check('Rumo por data: o último Rumo mostrado é o mais novo (' + ordem + ')', !!shown && /last Rumo: 0d ago — a de hoje/.test(shown[0]), shown && shown[0]);
+  }
+
+  // --pausar / --ativa write where the file keeps its newest entry.
+  const rumos = (nome) => [...fs.readFileSync(sobre(nome), 'utf8').matchAll(/^- \*\*[^*]+\*\* — (.*?)\r?$/gm)].map(x => x[1]);
+  run(a, '--us', 'Novos/E/F/US-1-embaixo', '--pausar', 'qa');
+  check('Rumo por data: em arquivo com a mais nova embaixo, --pausar escreve no fim', rumos('US-1-embaixo').join('|') === 'mais velha|do meio|a de hoje|pausada: qa', rumos('US-1-embaixo').join('|'));
+  fs.writeFileSync(sobre('US-2-em-cima'), fs.readFileSync(sobre('US-2-em-cima'), 'utf8').replace(/\n/g, '\r\n'));
+  run(a, '--us', 'Novos/E/F/US-2-em-cima', '--pausar', 'qa');
+  check('Rumo por data: em arquivo com a mais nova em cima, --pausar escreve no topo, em CRLF',
+    rumos('US-2-em-cima').join('|') === 'pausada: qa|a de hoje|do meio|mais velha' && !/[^\r]\n/.test(fs.readFileSync(sobre('US-2-em-cima'), 'utf8')), JSON.stringify(fs.readFileSync(sobre('US-2-em-cima'), 'utf8')));
+
+  mk('US-8-data-errada', ['01/01/2020', 'aberta'], ['31/12/2062', 'ano errado'], ['02/01/2020', 'andou']);
+  const stalled = status().split('\n').find(l => /no Rumo for more than 14 days/.test(l)) || '';
+  check('Rumo por data: uma data depois de hoje não esconde a US parada', stalled.includes('US-8-data-errada (' + (age - 1) + 'd)'), stalled);
+  cleanup(a);
+}
+
 // ── US-79. --us <path> --pausar "<wait>" / --ativa: edits the frontmatter and the Rumo of an existing US, nothing else.
 {
   const a = arena('us79');

@@ -94,7 +94,7 @@ Node 18 or newer and git, with no package dependencies. Works on Windows, Linux 
 node teste.mjs
 ```
 
-854 checks, no dependencies.
+862 checks, no dependencies.
 
 ## Contributing
 

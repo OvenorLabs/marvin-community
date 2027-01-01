@@ -714,14 +714,21 @@ const canonFile = (f) => {
 
 // ── Reading nodes. Every Sobre.md has frontmatter (tipo, estado, pai), a title and a
 // Rumo section with "- **dd/mm/yyyy** — …" entries. That is all --status and --us need.
+// A base may write the newest entry at the bottom or on top, so the position of an entry says nothing about its age.
+const rumoEntries = (txt) => [...txt.matchAll(/^- \*\*(\d{2})\/(\d{2})\/(\d{4})[^*]*\*\*[ —-]*(.*)$/gm)]
+  .map(m => ({ data: new Date(+m[3], +m[2] - 1, +m[1]), texto: m[4].trim() }));
+const newestOnTop = (entries) => entries.reduce((sum, r, i) => sum + (i ? Math.sign(r.data - entries[i - 1].data) : 0), 0) < 0;
+// Oldest first, newest last. Entries of one day keep the order they were written in, read backwards in a newest-on-top file.
+// A date after today is a typo (or a deadline): it never outranks an entry that already happened.
+const byDate = (entries, now = new Date()) => (newestOnTop(entries) ? [...entries].reverse() : [...entries])
+  .sort((a, b) => (b.data > now) - (a.data > now) || a.data - b.data);
 const readNode = (file) => {
   let txt; try { txt = fs.readFileSync(file, 'utf8'); } catch { return null; }
   const fm = txt.match(/^---\r?\n([\s\S]*?)\r?\n---/);
   // `espera:` is free text ("issue #12"): no trailing-comment cut, unlike the closed-vocabulary fields (US-79).
   const field = (k) => { const m = fm && fm[1].match(new RegExp('^' + k + ':[ \\t]*(.+)$', 'm')); return m ? (k === 'espera' ? m[1].trim() : m[1].trim().replace(/\s+#.*$/, '')) : null; };
   const title = ((txt.match(/^#\s+(.+)$/m) || [])[1] || path.basename(path.dirname(file))).trim();
-  const rumo = [...txt.matchAll(/^- \*\*(\d{2})\/(\d{2})\/(\d{4})[^*]*\*\*[ —-]*(.*)$/gm)]
-    .map(m => ({ data: new Date(+m[3], +m[2] - 1, +m[1]), texto: m[4].trim() }));
+  const rumo = byDate(rumoEntries(txt));
   const evidence = (txt.match(/^##\s+Evidência\s*\n([\s\S]*?)(?=^##\s|(?![\s\S]))/m) || [])[1] || '';
   // US-146: "_(sem evidência: <reason>)_" with a real reason is the recorded decision --release asks for; keep it.
   const cleanEvidence = evidence.replace(/<!--[\s\S]*?-->/g, '').replace(/_\([^)]*\)_/g, m => {
@@ -2345,7 +2352,10 @@ if (argUS || hasFlag('--us')) {
     const rm = out.match(/^##[ \t]+Rumo[ \t]*\r?\n([\s\S]*?)(?=^##\s|(?![\s\S]))/m);
     if (rm) {
       const body = rm[1].replace(/\s+$/, ''), tail = rm[1].slice(body.length);
-      out = out.slice(0, rm.index) + rm[0].slice(0, rm[0].length - rm[1].length) + body + (body ? eol : '') + rumoLine + (tail || eol) + out.slice(rm.index + rm[0].length);
+      // the new line goes where this file keeps its newest entry: above the first one, or at the end
+      const top = newestOnTop(rumoEntries(body)) ? body.search(/^- \*\*\d{2}\/\d{2}\/\d{4}/m) : -1;
+      const added = top < 0 ? body + (body ? eol : '') + rumoLine : body.slice(0, top) + rumoLine + eol + body.slice(top);
+      out = out.slice(0, rm.index) + rm[0].slice(0, rm[0].length - rm[1].length) + added + (tail || eol) + out.slice(rm.index + rm[0].length);
     } else {
       const ev = out.match(/^##[ \t]+Evidência/m);
       out = ev ? out.slice(0, ev.index) + '## Rumo' + eol + rumoLine + eol + eol + out.slice(ev.index) : out.replace(/\s*$/, '') + eol + eol + '## Rumo' + eol + rumoLine + eol;

@@ -94,7 +94,7 @@ Node 18 ou mais novo e git, sem dependência de pacote. Funciona em Windows, Lin
 node teste.mjs
 ```
 
-854 verificações, zero dependência.
+862 verificações, zero dependência.
 
 ## Contribuindo
 
