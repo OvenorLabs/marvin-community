@@ -4859,6 +4859,22 @@ $ARGUMENTS
     ok('.claude/commands/continuar.md  → /continuar runs one autonomous round: one US, until done or stuck');
   } else info('/continuar already exists');
 
+  // BUG-6: earlier versions wrote node, the absolute path of the script and the status flags. Only that exact
+  // line, and only under SessionStart, becomes the new one; every other byte of the file stays.
+  // null = no old hook; '' = there is one, but rewriting the text would change something else too.
+  const OLD_HOOK = /^node "(?:[A-Za-z]:)?\/[^"]*\/marvin(?:\.mjs)?" --status --curto(?: --html)?$/;
+  const migrateHook = (txt, command) => {
+    const parse = (s) => { try { return JSON.parse(s.replace(/^\uFEFF/, '')); } catch { return null; } };
+    const cfg = parse(txt), list = (v) => (Array.isArray(v) ? v : []), old = new Set();
+    for (const group of list(cfg?.hooks?.SessionStart)) for (const h of list(group?.hooks)) {
+      if (typeof h?.command === 'string' && OLD_HOOK.test(h.command)) { old.add(h.command); h.command = command; }
+    }
+    if (!old.size) return null;
+    let out = txt;
+    for (const c of old) out = out.split(JSON.stringify(c)).join(JSON.stringify(command));
+    return JSON.stringify(parse(out)) === JSON.stringify(cfg) ? out : '';
+  };
+
   // ── Session-start hook. `--status` exits != 0 when the note lies, but only whoever runs
   // it sees — and a real project's note reached 52 KB without anyone running it. Claude
   // Code's SessionStart hook injects the output into the context: the agent cannot ignore it.
@@ -4867,20 +4883,45 @@ $ARGUMENTS
   // MEDIUM confidence: hook conventions change fast — the warning says to check (invariant 3).
   // An existing settings.json is someone else's: NO merge of the hook — prints the block; only `model` is added later when absent (US-61).
   const settings = path.join(ROOT, '.claude', 'settings.json');
-  // The command points to THE SCRIPT THAT SCAFFOLDED, not to `npx marvin-kb`: npx downloads
-  // the published version, and a version that does not know `--status` would ignore the
-  // flag and run the whole scaffold on every session start. Same choice as 8b's post-commit.
+  // BUG-6: settings.json usually goes to git, so the command carries no path of this machine. Each run that
+  // sets up a project notes where the script is in ~/.marvin-community; the hook runs that copy, or else the
+  // one on PATH (absolute entries only, so nothing inside the project is picked up), and only a script that
+  // knows --curto — an older one would take the flags as a plain run and install in every session.
+  // The code sits inside double quotes read by sh, cmd or PowerShell: no double quote, $, backtick,
+  // backslash, % or ! in it.
+  const launcher = "const f=require('fs'),p=require('path'),t=[];"
+    + "try{t.push(f.readFileSync(p.join(require('os').homedir(),'.marvin-community'),'utf8').trim())}catch{}"
+    + "for(const d of (process.env.PATH||'').split(p.delimiter).filter(p.isAbsolute)){"
+    + "try{t.push(f.realpathSync(p.join(d,'marvin')))}catch{}t.push(p.join(d,'node_modules','marvin-kb','marvin.mjs'))}"
+    + "const s=t.find(x=>{try{return p.isAbsolute(x)&&x.endsWith('marvin.mjs')&&f.readFileSync(x,'utf8').includes('--curto')}catch{return false}});"
+    + "s?require('child_process').spawnSync(process.execPath,[s,...process.argv.slice(1)],{stdio:'inherit'})"
+    + ":console.log('marvin: not found on this machine - run it once from your copy (node <folder>/marvin.mjs) or npm i -g <folder>')";
   const hookCommand = fs.existsSync(path.join(ROOT, 'marvin.mjs')) ? 'node marvin.mjs --status --curto --html'
-    : 'node "' + process.argv[1].replace(/\\/g, '/') + '" --status --curto --html';
+    : 'node -e "' + launcher + '" -- --status --curto --html';
+  const registry = path.join(os.homedir(), '.marvin-community'), self = fileURLToPath(import.meta.url);
+  let known = ''; try { known = fs.readFileSync(registry, 'utf8').trim(); } catch {}
+  if (known !== self) {
+    try {
+      fsw.writeFileSync(registry, self + '\n');
+      ok('~/.marvin-community — where the session-start hook finds this marvin');
+    } catch (e) { warn('~/.marvin-community not written (' + e.code + ') — the session-start hook will only find a marvin on PATH'); }
+  }
   const hookBlock = { hooks: { SessionStart: [{ matcher: '', hooks: [{ type: 'command', command: hookCommand }] }] } };
   if (!fs.existsSync(settings)) {
     fsw.writeFileSync(settings, JSON.stringify({ model: 'sonnet', ...hookBlock }, null, 2) + '\n');   // US-61: the main session opens on Sonnet
     ok('.claude/settings.json — "model": "sonnet" + SessionStart hook: `' + hookCommand + '` (confidence: medium — check the hook format in the current Claude Code docs)');
   } else {
     let txt = ''; try { txt = fs.readFileSync(settings, 'utf8'); } catch {}
-    if (/--status --curto/.test(txt)) info('.claude/settings.json already runs the status hook');
+    // A base stamped by a newer marvin keeps its hook (US-30).
+    const ahead = SELF_VERSION !== '?' && STAMP_BEFORE?.ultima && cmpVer(STAMP_BEFORE.ultima, SELF_VERSION) > 0;
+    const moved = ahead ? null : migrateHook(txt, hookCommand);
+    if (moved) {
+      fsw.writeFileSync(settings, moved);
+      ok('.claude/settings.json: the session-start hook no longer carries the path of this machine');
+    } else if (moved === null && /--status --curto/.test(txt)) info('.claude/settings.json already runs the status hook');
     else {
-      warn('.claude/settings.json exists — not merged (it is yours). To get the status at session start, add:');
+      warn(moved === '' ? '.claude/settings.json: the session-start hook carries the path of a machine and was not rewritten (the same text is used elsewhere). Replace it by hand with:'
+        : '.claude/settings.json exists — not merged (it is yours). To get the status at session start, add:');
       JSON.stringify(hookBlock, null, 2).split('\n').forEach(l => info('  ' + l));
     }
   }

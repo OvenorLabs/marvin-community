@@ -502,6 +502,12 @@ node /caminho/para/marvin/marvin.mjs --dry-run
 Toda chamada que muda o disco passa por um shim único, então escrita que escapasse do
 `--dry-run` seria bug, não lacuna. Dry-run que mente é pior que dry-run nenhum.
 
+**O gancho de abertura não leva caminho.** O `.claude/settings.json` costuma ir para o git, então
+a linha gravada ali é a mesma em qualquer máquina. Cada passada que monta um projeto anota onde
+está o `marvin.mjs` em `~/.marvin-community`; o gancho roda essa cópia, ou a que estiver no
+`PATH`, e diz numa linha quando não há nenhuma. Gancho gravado por uma passada anterior
+(`node "<caminho>/marvin.mjs"`) é trocado uma vez; os seus comandos ficam como estão.
+
 Os nomes antigos em português (`--ferramentas=`, `--limpar-legado`, `--sem-git`) continuam
 valendo como alias. Renomear flag sem alias quebraria quem já tem script montado — que é
 exatamente o problema que o script passou a tratar.

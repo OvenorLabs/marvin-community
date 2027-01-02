@@ -506,6 +506,12 @@ node /path/to/marvin/marvin.mjs --dry-run
 Every disk-mutating call goes through a single shim, so a write that skipped `--dry-run`
 would be a bug, not a gap. A dry run that lies is worse than no dry run.
 
+**The session-start hook carries no path.** `.claude/settings.json` usually goes to git, so the
+line written there is the same on every machine. Each run that sets up a project notes where
+`marvin.mjs` is in `~/.marvin-community`; the hook runs that copy, or else the one on `PATH`,
+and says so in one line when there is neither. A hook written by an earlier run
+(`node "<path>/marvin.mjs"`) is replaced once; your own commands stay as they are.
+
 The older Portuguese names (`--ferramentas=`, `--limpar-legado`, `--sem-git`) still work as
 aliases. Renaming a flag without an alias would break anyone with a script already wired
 up — which is exactly the problem the script now handles.

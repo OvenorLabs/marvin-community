@@ -53,6 +53,7 @@ Ele também mexe em coisas fora dos arquivos que cria (o `--dry-run` mostra o pl
 
 - **Memória:** a memória do Claude Code neste projeto passa a morar no repositório. Em repositório público, confira antes de commitar.
 - **Modelo:** sem um `model` definido, o Claude Code passa a abrir o projeto no Sonnet.
+- **Abertura da sessão:** o gancho gravado no `.claude/settings.json` não leva o caminho da sua máquina. O marvin anota onde está em `~/.marvin-community`, e o gancho roda essa cópia, ou a que estiver no PATH.
 - **Downloads:** se faltarem, instala o graphify, um mapa do código, e acrescenta o [ECC](https://github.com/affaan-m/ECC), um catálogo de agentes de terceiro.
 
 ## O que ele cria
@@ -94,7 +95,7 @@ Node 18 ou mais novo e git, sem dependência de pacote. Funciona em Windows, Lin
 node teste.mjs
 ```
 
-862 verificações, zero dependência.
+876 verificações, zero dependência.
 
 ## Contribuindo
 

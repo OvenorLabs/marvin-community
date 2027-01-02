@@ -2450,7 +2450,7 @@ for (const [label, skip] of [['nota sem copiar', 'nota3.md'], ['subpasta sem .md
     && JSON.parse(fs.readFileSync(inventory(i), 'utf8')).source === 'prompt'
     && JSON.parse(fs.readFileSync(inventory(i), 'utf8')).providers[0].configured === 'no', interactive.stderr + interactive.stdout.slice(-400));
   const hook = JSON.parse(fs.readFileSync(path.join(i.proj, '.claude', 'settings.json'), 'utf8')).hooks.SessionStart[0].hooks[0].command;
-  check('driver TTY preserva o caminho real do hook', hook === 'node "' + SCRIPT.replace(/\\/g, '/') + '" --status --curto --html');
+  check('driver TTY grava o gancho sem caminho', hook.startsWith('node -e ') && !hook.includes(HERE) && !hook.includes(HERE.replace(/\\/g, '/')) && hook.endsWith('-- --status --curto --html'), hook);
   cleanup(i);
 
   for (const answers of [ [['Session tool (', null]], [['Session tool (', 'codex'], ['Available AI (', 'jev'], ['jev access (', null]] ]) {
@@ -4676,6 +4676,120 @@ for (const [label, skip] of [['nota sem copiar', 'nota3.md'], ['subpasta sem .md
   const r = run(under, '--no-questions');
   check('US-134: base na própria HOME não conta', r.status === 0 && fs.existsSync(path.join(under.proj, '.marvin', 'Memoria')), r.stdout + r.stderr);
   cleanup(h);
+}
+
+// ── BUG-6. The session-start hook goes into `.claude/settings.json`, which usually goes to git: it
+//     carries no path of this machine. It finds marvin through the registry in the user folder, then
+//     through PATH; the old form (`node "<path>"`) migrates once, nothing else in the file changes.
+{
+  const setOf = (x) => path.join(x.proj, '.claude', 'settings.json');
+  const regOf = (x) => path.join(x.lar, '.marvin-community');
+  const cmdOf = (x) => JSON.parse(fs.readFileSync(setOf(x), 'utf8').replace(/^﻿/, '')).hooks.SessionStart[0].hooks[0].command;
+  const slash = (s) => s.replace(/\\/g, '/');
+  // The shell runs the recorded line the way Claude Code would; PATH holds only node and what the case adds.
+  const nodeDir = path.dirname(process.execPath);
+  const shellRun = (x, command, { extra = [], shell = true } = {}) => {
+    const env = { ...hermeticEnv(), HOME: x.lar, USERPROFILE: x.lar, [PATH_KEY]: [...extra, nodeDir].join(path.delimiter) };
+    return shell === true ? spawnSync(command, { shell: true, cwd: x.proj, encoding: 'utf8', env })
+      : spawnSync(shell[0], [...shell.slice(1), command], { cwd: x.proj, encoding: 'utf8', env });
+  };
+  // A stand-in marvin that says it ran and with which flags; `knows` = it understands --curto.
+  const fakeMarvin = (file, tag, knows = true) => {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, (knows ? '// --curto\n' : '') + 'console.log(' + JSON.stringify(tag) + " + ' ' + process.argv.slice(2).join(' '));\n");
+    return file;
+  };
+  const onPath = (x, tag) => {
+    const prefix = path.join(x.base, 'prefix-' + tag);
+    if (process.platform === 'win32') { fakeMarvin(path.join(prefix, 'node_modules', 'marvin-kb', 'marvin.mjs'), tag); return prefix; }
+    const real = fakeMarvin(path.join(prefix, 'lib', 'marvin.mjs'), tag);
+    fs.mkdirSync(path.join(prefix, 'bin'), { recursive: true });
+    fs.symlinkSync(real, path.join(prefix, 'bin', 'marvin'));
+    return path.join(prefix, 'bin');
+  };
+
+  const a = arena('bug6-novo');
+  run(a, '--no-git', '--no-questions');
+  const command = cmdOf(a);
+  check('BUG-6: o gancho novo não leva o caminho do script nem da pasta do usuário',
+        !slash(command).includes(slash(HERE)) && !slash(command).includes(slash(a.base)) && command.startsWith('node -e ') && /--status --curto --html$/.test(command), command);
+  check('BUG-6: a pasta do usuário guarda onde o marvin está', fs.existsSync(regOf(a)) && fs.readFileSync(regOf(a), 'utf8').trim() === SCRIPT);
+  const other = arena('bug6-outra-maquina');
+  run(other, '--no-git', '--no-questions');
+  check('BUG-6: duas máquinas gravam o mesmo comando', cmdOf(other) === command);
+  cleanup(other);
+
+  const opened = (r, re) => r.status === 0 && re.test(r.stdout);
+  run(a, '--us', 'Novos/E/F/US-1');
+  const usFile = path.join(a.proj, '.marvin', 'Planejamento', 'Novos', 'E', 'F', 'US-1', 'Sobre.md');
+  fs.writeFileSync(usFile, fs.readFileSync(usFile, 'utf8').replace('estado: ativa', 'estado: concluida'));
+  const r1 = shellRun(a, command);
+  check('BUG-6: a linha gravada abre o marvin registrado', opened(r1, /still in the note/), r1.stdout + r1.stderr);
+  const shells = [['sh', '-c'], ['powershell', '-NoProfile', '-Command']];
+  // The case narrows PATH, so the shell itself is looked up first.
+  const find = (name) => (process.env[PATH_KEY] || '').split(path.delimiter)
+    .flatMap(d => [path.join(d, name), path.join(d, name + '.exe')]).find(f => { try { return fs.statSync(f).isFile(); } catch { return false; } });
+  for (const [name, ...args] of shells) {
+    const bin = find(name);
+    if (!bin) { console.log('  - BUG-6 pulado: sem ' + name + ' (1 check)'); skipped += 1; continue; }
+    const r = shellRun(a, command, { shell: [bin, ...args] });
+    check('BUG-6: a mesma linha roda em ' + name, opened(r, /still in the note/), String(r.error || '') + r.stdout + r.stderr);
+  }
+
+  const pathDir = onPath(a, 'PELO-PATH');
+  fs.writeFileSync(regOf(a), fakeMarvin(path.join(a.base, 'registrado', 'marvin.mjs'), 'PELO-REGISTRO') + '\n');
+  const r2 = shellRun(a, command, { extra: [pathDir] });
+  check('BUG-6: o registro vem antes do PATH, com os mesmos argumentos', opened(r2, /^PELO-REGISTRO --status --curto --html/), r2.stdout + r2.stderr);
+  fs.unlinkSync(regOf(a));
+  const r3 = shellRun(a, command, { extra: [pathDir] });
+  check('BUG-6: sem registro, acha pelo PATH', opened(r3, /^PELO-PATH --status --curto --html/), r3.stdout + r3.stderr);
+
+  fs.writeFileSync(regOf(a), fakeMarvin(path.join(a.base, 'velho', 'marvin.mjs'), 'VELHO', false) + '\n');
+  fakeMarvin(path.join(a.proj, 'node_modules', 'marvin-kb', 'marvin.mjs'), 'DO-PROJETO');
+  const r4 = shellRun(a, command, { extra: ['.'] });
+  check('BUG-6: sem marvin que sirva, sai 0 com uma linha; não roda o que não tem --curto nem o que está no projeto',
+        r4.status === 0 && r4.stdout.trim().split('\n').length === 1 && /marvin: not found/.test(r4.stdout) && !/marvin-kb/.test(r4.stdout), r4.stdout + r4.stderr);
+  cleanup(a);
+
+  // Migration: the two generated old shapes become the new one; every other byte stays.
+  const b = arena('bug6-migra');
+  fs.mkdirSync(path.join(b.proj, '.claude'), { recursive: true });
+  const old1 = 'node "C:/Users/fulano/Job/marvin/marvin.mjs" --status --curto --html';
+  const old2 = 'node "/home/fulano/.nvm/versions/node/v20/bin/marvin" --status --curto';
+  const mine = ['node "/home/fulano/tools/x.mjs" --status --curto --html', 'node marvin.mjs --status --curto --html',
+                old1 + ' && echo dono', 'echo "--status --curto"'];
+  const entry = (c) => '{ "type": "command", "command": ' + JSON.stringify(c) + ' }';
+  const before = '﻿{\r\n    "model": "opus",\r\n    "hooks": {\r\n        "SessionStart": [\r\n            { "matcher": "", "hooks": [' + [old1, ...mine, old2].map(entry).join(', ')
+    + '] }\r\n        ]\r\n    },\r\n    "permissions": {"allow":["Bash(ls)"]}\r\n}\r\n';
+  fs.writeFileSync(setOf(b), before);
+  const dry = run(b, '--no-git', '--no-questions', '--dry-run');
+  check('BUG-6: --dry-run não mexe no gancho nem grava o registro', dry.status === 0 && fs.readFileSync(setOf(b), 'utf8') === before && !fs.existsSync(regOf(b)));
+  const m1 = run(b, '--no-git', '--no-questions');
+  const after = before.split(JSON.stringify(old1) + ' }').join(JSON.stringify(command) + ' }').split(JSON.stringify(old2)).join(JSON.stringify(command));
+  check('BUG-6: as duas formas antigas viram a nova e o resto fica byte a byte', m1.status === 0 && fs.readFileSync(setOf(b), 'utf8') === after, fs.readFileSync(setOf(b), 'utf8'));
+  const m2 = run(b, '--no-git', '--no-questions');
+  check('BUG-6: a segunda passada não muda nada', m2.status === 0 && fs.readFileSync(setOf(b), 'utf8') === after);
+  cleanup(b);
+
+  // The same string outside SessionStart is the owner's: nothing is rewritten, and it says so.
+  const c = arena('bug6-fora');
+  fs.mkdirSync(path.join(c.proj, '.claude'), { recursive: true });
+  const twice = '{"model":"opus","hooks":{"SessionStart":[{"hooks":[' + entry(old1) + ']}],"Stop":[{"hooks":[' + entry(old1) + ']}]}}\n';
+  fs.writeFileSync(setOf(c), twice);
+  const rc = run(c, '--no-git', '--no-questions');
+  check('BUG-6: o mesmo texto em outro gancho: não reescreve e avisa', fs.readFileSync(setOf(c), 'utf8') === twice && /carries the path of a machine/.test(rc.stdout), rc.stdout.slice(-800));
+  cleanup(c);
+
+  // A base stamped by a newer marvin keeps its hook.
+  const d = arena('bug6-base-a-frente');
+  fs.mkdirSync(path.join(d.proj, '.claude'), { recursive: true });
+  fs.mkdirSync(path.join(d.proj, '.marvin'), { recursive: true });
+  fs.writeFileSync(path.join(d.proj, '.marvin', 'ferramentas.md'), '---\nname: ferramentas\nmarvin_montado: 99.0.0\nmarvin: 99.0.0\n---\n');
+  const newer = '{"model":"opus","hooks":{"SessionStart":[{"hooks":[' + entry(old1) + ']}]}}\n';
+  fs.writeFileSync(setOf(d), newer);
+  run(d, '--no-git', '--no-questions');
+  check('BUG-6: base montada por versão mais nova não tem o gancho trocado', fs.readFileSync(setOf(d), 'utf8') === newer);
+  cleanup(d);
 }
 
 // ── LAST. The number of checks claimed in the READMEs matches the real one.

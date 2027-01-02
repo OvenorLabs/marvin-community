@@ -53,6 +53,7 @@ It also touches things outside the files it creates (`--dry-run` shows the plan)
 
 - **Memory:** Claude Code's memory for the project moves into the repository. In a public repository, check it before committing.
 - **Model:** without a `model` set, Claude Code starts opening the project on Sonnet.
+- **Session start:** the hook written to `.claude/settings.json` carries no path of your machine. marvin notes where it is in `~/.marvin-community`, and the hook runs that copy, or the one on your PATH.
 - **Downloads:** if missing, it installs graphify, a map of the code, and adds [ECC](https://github.com/affaan-m/ECC), a catalog of third-party agents.
 
 ## What it creates
@@ -94,7 +95,7 @@ Node 18 or newer and git, with no package dependencies. Works on Windows, Linux 
 node teste.mjs
 ```
 
-862 checks, no dependencies.
+876 checks, no dependencies.
 
 ## Contributing
 
